@@ -12,22 +12,27 @@ def app():
     os.environ["FLASK_ENV"] = "testing"
     application = create_app("testing")
 
-    test_uri = application.config.get("SQLALCHEMY_DATABASE_URI")
+    test_uri = application.config.get("SQLALCHEMY_DATABASE_URI", "")
     test_schema = application.config.get("TEST_DB_SCHEMA", "fitcore_test")
 
-    if not test_uri or "postgres" in test_uri and "localhost:5432/postgres" in test_uri and not os.getenv("TEST_DATABASE_URL") and not os.getenv("DATABASE_URL"):
-        pytest.skip("Set TEST_DATABASE_URL (or DATABASE_URL with TEST_DB_SCHEMA=fitcore_test) in .env to run PostgreSQL tests.")
-
-    if test_schema == "public":
-        raise RuntimeError("Refusing to run tests in 'public' schema. Set TEST_DB_SCHEMA to an isolated schema like 'fitcore_test'.")
-
     with application.app_context():
-        try:
-            with db.engine.connect() as conn:
-                conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{test_schema}"'))
-                conn.commit()
-        except Exception as exc:
-            pytest.skip(f"PostgreSQL test database unreachable: {exc}")
+        if test_uri.startswith("sqlite"):
+            db.create_all()
+            yield application
+            db.session.remove()
+            db.drop_all()
+            db.engine.dispose()
+            db_path = test_uri.replace("sqlite:///", "", 1)
+            if db_path and os.path.exists(db_path):
+                os.remove(db_path)
+            return
+
+        if test_schema == "public":
+            raise RuntimeError("Refusing to run tests in 'public' schema. Set TEST_DB_SCHEMA to an isolated schema.")
+
+        with db.engine.connect() as conn:
+            conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{test_schema}"'))
+            conn.commit()
 
         @event.listens_for(db.engine, "connect")
         def set_search_path(dbapi_connection, connection_record):
@@ -35,7 +40,6 @@ def app():
             cursor.execute(f'SET search_path TO "{test_schema}"')
             cursor.close()
 
-        # Re-bind existing pooled connection to isolated test schema
         db.session.remove()
         db.engine.dispose()
 

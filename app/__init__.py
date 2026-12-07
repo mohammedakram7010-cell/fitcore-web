@@ -23,6 +23,7 @@ def create_app(config_name: str | None = None) -> Flask:
             "DATABASE_URL is not configured. Copy .env.example to .env and set your Supabase PostgreSQL URI."
         )
 
+    os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     # Extensions
