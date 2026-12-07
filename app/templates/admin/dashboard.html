@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Admin Analytics | FITCORE{% endblock %}
+{% block head_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set active_tab = 'dashboard' %}
+{% include "admin/_header.html" %}
+
+<section class="section section-black">
+  <div class="container">
+    <!-- Date Filter & CSV Export -->
+    <form class="card" method="GET" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin-bottom:2rem;">
+      <div>
+        <label class="form-label" for="start_date">From Date</label>
+        <input class="form-control" id="start_date" name="start_date" type="date" value="{{ start_date }}" />
+      </div>
+      <div>
+        <label class="form-label" for="end_date">To Date</label>
+        <input class="form-control" id="end_date" name="end_date" type="date" value="{{ end_date }}" />
+      </div>
+      <button type="submit" class="btn btn-lime btn-sm">Apply Range</button>
+      {% if current_user.has_role('admin', 'staff') %}
+        <a href="{{ url_for('admin.export_analytics_csv', start_date=start_date, end_date=end_date) }}" class="btn btn-outline btn-sm">Export Payments CSV</a>
+      {% endif %}
+    </form>
+
+    <!-- KPI Grid -->
+    <div class="grid grid-4" style="margin-bottom:2rem;">
+      <div class="card">
+        <span class="eyebrow">Revenue (Range)</span>
+        <div class="metric-val">&#8377;{{ "{:,.0f}".format(total_revenue) }}</div>
+        <small style="color:var(--text-muted);">{{ new_signups }} new sign-ups</small>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Active Members</span>
+        <div class="metric-val">{{ active_members }}</div>
+        <small style="color:var(--text-muted);">{{ pending_members }} pending &middot; {{ expired_members }} expired</small>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Retention / Churn</span>
+        <div class="metric-val">{{ retention_rate }}%</div>
+        <small style="color:var(--text-muted);">Churn: {{ churn_rate }}%</small>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Action Queue</span>
+        <div class="metric-val">{{ renewal_requests + leads_count }}</div>
+        <small style="color:var(--text-muted);">{{ renewal_requests }} renewals &middot; {{ leads_count }} new leads</small>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+      <div class="card">
+        <h2 style="font-size:1.7rem;margin-bottom:1rem;">Monthly <span class="lime">Revenue (&#8377;)</span></h2>
+        <canvas id="revenue-chart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.7rem;margin-bottom:1rem;">Plan <span class="lime">Distribution</span></h2>
+        <canvas id="plan-chart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.7rem;margin-bottom:1rem;">Class <span class="lime">Attendance</span></h2>
+        <canvas id="class-chart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.7rem;margin-bottom:1rem;">Peak <span class="lime">Check-In Hours</span></h2>
+        <canvas id="peak-chart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+  window.FITCORE_ANALYTICS = {
+    revenueLabels: {{ revenue_labels | tojson }},
+    revenueValues: {{ revenue_values | tojson }},
+    planLabels: {{ plan_labels | tojson }},
+    planValues: {{ plan_values | tojson }},
+    classLabels: {{ class_labels | tojson }},
+    classValues: {{ class_values | tojson }},
+    peakLabels: {{ peak_labels | tojson }},
+    peakValues: {{ peak_values | tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

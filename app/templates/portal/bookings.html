@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Class &amp; Trainer Bookings | FITCORE{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <span class="eyebrow">Member Portal</span>
+    <h1 class="section-title" style="font-size:3rem;">Class &amp; Trainer <span class="lime">Bookings</span></h1>
+    <nav class="subnav" aria-label="Portal Navigation">
+      <a href="{{ url_for('portal.dashboard') }}">Dashboard &amp; Receipts</a>
+      <a href="{{ url_for('portal.bookings') }}" class="active">Class &amp; Trainer Bookings</a>
+      <a href="{{ url_for('portal.fitness_tools') }}">Fitness Tools &amp; Diet</a>
+    </nav>
+  </div>
+</div>
+
+<section class="section section-black">
+  <div class="container">
+    <!-- Book 1-on-1 Trainer -->
+    <div class="card" style="margin-bottom:2rem;">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">Book 1-on-1 <span class="lime">Trainer Session</span></h2>
+      <div class="grid grid-4">
+        {% for t in trainers %}
+          <div class="card" style="padding:1.25rem;">
+            <h3 style="font-size:1.4rem;">{{ t.name }}</h3>
+            <p style="font-size:0.82rem;color:var(--lime);margin:0.25rem 0 0.5rem;">{{ t.specialties }}</p>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.85rem;">{{ t.availability }}</p>
+            <a href="{{ url_for('portal.book_trainer', trainer_id=t.id) }}" class="btn btn-outline btn-sm btn-block">Book 1-on-1</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Upcoming Group Sessions -->
+    <div class="card" style="margin-bottom:2rem;">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">Available <span class="lime">Group Sessions</span></h2>
+      <div class="table-wrap">
+        <table class="fc-table">
+          <thead>
+            <tr><th>Class</th><th>Trainer</th><th>Date &amp; Time</th><th>Seats</th><th>Reserve</th></tr>
+          </thead>
+          <tbody>
+            {% for s in sessions %}
+              <tr>
+                <td><strong>{{ s.gym_class.name }}</strong> <span class="badge badge-lime">{{ s.gym_class.category }}</span></td>
+                <td>{{ s.trainer.name }}</td>
+                <td>{{ s.start_time.strftime('%a %d %b, %I:%M %p') }}</td>
+                <td>
+                  {% if s.spots_remaining > 0 %}
+                    <span class="badge badge-lime">{{ s.spots_remaining }} / {{ s.capacity }} open</span>
+                  {% else %}
+                    <span class="badge badge-warn">Full &middot; {{ s.waitlist_count }} waitlisted</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('portal.book_class', session_id=s.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn {% if s.spots_remaining > 0 %}btn-lime{% else %}btn-outline{% endif %} btn-sm">
+                      {% if s.spots_remaining > 0 %}Reserve Spot{% else %}Join Waitlist{% endif %}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No upcoming sessions.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- My Bookings + Reschedule -->
+    <div class="card">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">My <span class="lime">Class History &amp; Reschedule</span></h2>
+      <div class="table-wrap">
+        <table class="fc-table">
+          <thead>
+            <tr><th>Class</th><th>When</th><th>Status</th><th>Reschedule / Cancel</th></tr>
+          </thead>
+          <tbody>
+            {% for b in my_bookings %}
+              <tr>
+                <td><strong>{{ b.session.gym_class.name }}</strong></td>
+                <td>{{ b.session.start_time.strftime('%a %d %b, %I:%M %p') }}</td>
+                <td>
+                  {% if b.status == 'confirmed' %}
+                    <span class="badge badge-lime">Confirmed</span>
+                  {% elif b.status == 'waitlisted' %}
+                    <span class="badge badge-warn">Waitlist #{{ b.waitlist_position }}</span>
+                  {% else %}
+                    <span class="badge badge-danger">Cancelled</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if b.status in ['confirmed', 'waitlisted'] %}
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                      <form method="POST" action="{{ url_for('portal.reschedule_booking', booking_id=b.id) }}" style="display:flex;gap:0.4rem;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <select name="new_session_id" class="form-control" style="padding:0.35rem;width:auto;">
+                          {% for opt in sessions if opt.id != b.session_id %}
+                            <option value="{{ opt.id }}">{{ opt.gym_class.name }} ({{ opt.start_time.strftime('%d %b %I:%M %p') }})</option>
+                          {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-outline btn-sm">Move</button>
+                      </form>
+                      <form method="POST" action="{{ url_for('portal.cancel_booking', booking_id=b.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span style="color:var(--text-dim);">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No bookings yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

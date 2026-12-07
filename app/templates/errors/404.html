@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found | FITCORE{% endblock %}
+{% block content %}
+<section class="section section-dark">
+  <div class="container" style="text-align:center;padding:4rem 0;">
+    <span class="eyebrow">Error 404</span>
+    <h1 class="section-title">Page <span class="lime">Not Found</span></h1>
+    <p style="color:var(--text-muted);margin:1rem auto 2rem;max-width:460px;">That route doesn't exist on FITCORE. Head back to the main floor.</p>
+    <a href="{{ url_for('public.index') }}" class="btn btn-lime">Back to Home</a>
+  </div>
+</section>
+{% endblock %}

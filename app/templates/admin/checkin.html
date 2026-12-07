@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}QR Check-In Scanner | FITCORE Admin{% endblock %}
+{% block head_extra %}
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% endblock %}
+{% block content %}
+{% set active_tab = 'checkin' %}
+{% include "admin/_header.html" %}
+
+<section class="section section-black">
+  <div class="container">
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+      <!-- Camera QR Scanner -->
+      <div class="card">
+        <span class="eyebrow">Live Camera Scanner</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Scan Member <span class="lime">QR Pass</span></h2>
+        <div id="qr-reader" style="width:100%;max-width:420px;border:1px solid var(--border);margin-bottom:1rem;"></div>
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <button type="button" class="btn btn-lime btn-sm" id="start-scanner-btn">Start Camera</button>
+          <button type="button" class="btn btn-dark btn-sm" id="stop-scanner-btn">Stop Camera</button>
+        </div>
+        <div id="scan-status" style="font-weight:700;color:var(--lime);"></div>
+      </div>
+
+      <!-- Manual Token Entry -->
+      <form class="card" method="POST" action="{{ url_for('admin.checkin_scanner') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <span class="eyebrow">Fallback / Barcode Wedge</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Manual <span class="lime">QR Token Check-In</span></h2>
+        <div class="form-group">
+          <label class="form-label" for="qr_token">Member QR Token</label>
+          <input class="form-control" id="qr_token" name="qr_token" type="text" required placeholder="e.g., FC-MEM0000000001" autofocus />
+        </div>
+        <button type="submit" class="btn btn-lime btn-block">Verify &amp; Check In</button>
+      </form>
+    </div>
+
+    <!-- Recent Check-ins -->
+    <div class="card">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">Recent <span class="lime">Check-Ins</span></h2>
+      <div class="table-wrap">
+        <table class="fc-table">
+          <thead><tr><th>Time</th><th>Member</th><th>Method</th><th>Notes</th></tr></thead>
+          <tbody>
+            {% for a in recent_checkins %}
+              <tr>
+                <td>{{ a.checked_in_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                <td><strong>{{ a.user.full_name }}</strong> ({{ a.user.qr_token }})</td>
+                <td><span class="badge badge-lime">{{ a.method }}</span></td>
+                <td style="color:var(--text-muted);">{{ a.notes or '—' }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No check-ins recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+  window.FITCORE_CSRF_TOKEN = "{{ csrf_token() }}";
+  window.FITCORE_CHECKIN_URL = "{{ url_for('admin.checkin_scanner') }}";
+</script>
+<script src="{{ url_for('static', filename='js/qr-scanner.js') }}"></script>
+{% endblock %}

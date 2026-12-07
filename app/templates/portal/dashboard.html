@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Member Portal | FITCORE{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <span class="eyebrow">Member Portal</span>
+    <h1 class="section-title" style="font-size:3rem;">Welcome, <span class="lime">{{ current_user.full_name }}</span></h1>
+    <nav class="subnav" aria-label="Portal Navigation">
+      <a href="{{ url_for('portal.dashboard') }}" class="active">Dashboard &amp; Receipts</a>
+      <a href="{{ url_for('portal.bookings') }}">Class &amp; Trainer Bookings</a>
+      <a href="{{ url_for('portal.fitness_tools') }}">Fitness Tools &amp; Diet</a>
+    </nav>
+  </div>
+</div>
+
+<section class="section section-black">
+  <div class="container">
+    <div class="grid grid-3" style="margin-bottom:2rem;">
+      <!-- Membership Status -->
+      <div class="card" style="grid-column:span 2;">
+        <span class="eyebrow">Membership Status</span>
+        {% if subscription %}
+          {% set st = subscription.effective_status %}
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+            <h2 style="font-size:2.2rem;">{{ subscription.plan.name }} Plan</h2>
+            {% if st == 'active' %}
+              <span class="badge badge-lime">Active</span>
+            {% elif st == 'pending' %}
+              <span class="badge badge-warn">Pending Front-Desk Payment</span>
+            {% else %}
+              <span class="badge badge-danger">Expired</span>
+            {% endif %}
+          </div>
+          <div class="grid grid-3" style="margin-bottom:1.25rem;">
+            <div>
+              <small style="color:var(--text-dim);text-transform:uppercase;">Start Date</small>
+              <div style="font-weight:700;">{{ subscription.start_date.strftime('%d %b %Y') }}</div>
+            </div>
+            <div>
+              <small style="color:var(--text-dim);text-transform:uppercase;">End Date</small>
+              <div style="font-weight:700;">{{ subscription.end_date.strftime('%d %b %Y') }}</div>
+            </div>
+            <div>
+              <small style="color:var(--text-dim);text-transform:uppercase;">Days Remaining</small>
+              <div class="lime" style="font-family:var(--font-display);font-size:1.8rem;">{{ subscription.days_remaining }} Days</div>
+            </div>
+          </div>
+          {% if st == 'pending' %}
+            <p style="color:var(--warning);font-size:0.9rem;margin-bottom:1rem;">Pay at the front desk to activate your membership and unlock class bookings.</p>
+          {% endif %}
+          <form method="POST" action="{{ url_for('portal.request_renewal') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-lime btn-sm">
+              {% if subscription.renewal_requested %}Renewal Requested (Notify Again){% else %}Request Renewal (Pay at Desk){% endif %}
+            </button>
+          </form>
+        {% else %}
+          <h2 style="font-size:2rem;margin-bottom:0.5rem;">No Active Plan</h2>
+          <p style="color:var(--text-muted);margin-bottom:1rem;">Visit the front desk to choose and activate your FITCORE membership.</p>
+          <a href="{{ url_for('public.index') }}#plans" class="btn btn-lime btn-sm">View Plans</a>
+        {% endif %}
+      </div>
+
+      <!-- Unique Member QR Pass -->
+      <div class="card" style="text-align:center;">
+        <span class="eyebrow">Front-Desk Check-In</span>
+        <h3 style="font-size:1.6rem;margin-bottom:0.75rem;">Your QR Pass</h3>
+        <img src="{{ url_for('portal.qr_pass') }}" alt="Member QR Pass" style="width:165px;height:165px;margin:0 auto 0.75rem;border:2px solid var(--lime);" />
+        <code style="color:var(--lime);font-size:0.85rem;">{{ current_user.qr_token }}</code>
+      </div>
+    </div>
+
+    <!-- Upcoming Bookings -->
+    <div class="card" style="margin-bottom:2rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+        <h2 style="font-size:1.85rem;">Upcoming <span class="lime">Reservations</span></h2>
+        <a href="{{ url_for('portal.bookings') }}" class="btn btn-outline btn-sm">Book Class / Trainer</a>
+      </div>
+      {% if upcoming_bookings or trainer_bookings %}
+        <div class="table-wrap">
+          <table class="fc-table">
+            <thead>
+              <tr><th>Session</th><th>When</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {% for b in upcoming_bookings %}
+                <tr>
+                  <td><strong>{{ b.session.gym_class.name }}</strong> with {{ b.session.trainer.name }}</td>
+                  <td>{{ b.session.start_time.strftime('%a %d %b, %I:%M %p') }}</td>
+                  <td>
+                    {% if b.status == 'confirmed' %}
+                      <span class="badge badge-lime">Confirmed</span>
+                    {% else %}
+                      <span class="badge badge-warn">Waitlist #{{ b.waitlist_position }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="POST" action="{{ url_for('portal.cancel_booking', booking_id=b.id) }}" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+              {% for tb in trainer_bookings %}
+                <tr>
+                  <td><strong>1-on-1 PT: {{ tb.trainer.name }}</strong></td>
+                  <td>{{ tb.session_at.strftime('%a %d %b, %I:%M %p') }}</td>
+                  <td><span class="badge badge-lime">Confirmed PT</span></td>
+                  <td>
+                    <form method="POST" action="{{ url_for('portal.cancel_trainer_booking', booking_id=tb.id) }}" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);">No upcoming bookings. Reserve a group class or 1-on-1 coach session.</p>
+      {% endif %}
+    </div>
+
+    <!-- Payment History & PDF Receipts -->
+    <div class="card">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">Payment History &amp; <span class="lime">PDF Receipts</span></h2>
+      <div class="table-wrap">
+        <table class="fc-table">
+          <thead>
+            <tr><th>Receipt #</th><th>Plan</th><th>Method</th><th>Amount</th><th>Date</th><th>Receipt</th></tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+              <tr>
+                <td><code>{{ p.receipt_number }}</code></td>
+                <td>{{ p.plan.name }}</td>
+                <td>{{ p.method }}</td>
+                <td class="lime"><strong>&#8377;{{ "{:,.2f}".format(p.amount_inr) }}</strong></td>
+                <td>{{ p.paid_at.strftime('%d %b %Y') }}</td>
+                <td><a href="{{ url_for('portal.download_receipt', payment_id=p.id) }}" class="btn btn-outline btn-sm">Download PDF</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">No payments recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

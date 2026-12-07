@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Join FITCORE | Sign Up{% endblock %}
+{% block content %}
+<section class="section section-dark">
+  <div class="container" style="max-width:520px;">
+    <div class="card">
+      <span class="eyebrow">Start Training</span>
+      <h1 class="section-title" style="font-size:2.75rem;margin-bottom:0.5rem;">Join <span class="lime">FITCORE</span></h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1.5rem;">
+        Create your account and pick a plan. Pay at the front desk to activate your membership.
+      </p>
+
+      <form method="POST" action="{{ url_for('auth.signup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="full_name">Full Name</label>
+          <input class="form-control" id="full_name" name="full_name" type="text" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" id="email" name="email" type="email" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number</label>
+          <input class="form-control" id="phone" name="phone" type="tel" placeholder="+91 98..." />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="plan_slug">Preferred Membership Plan</label>
+          <select class="form-control" id="plan_slug" name="plan_slug">
+            <option value="">Decide at Front Desk</option>
+            {% for plan in plans %}
+              <option value="{{ plan.slug }}" {% if selected_plan_slug == plan.slug %}selected{% endif %}>
+                {{ plan.name }} — &#8377;{{ "{:,.0f}".format(plan.price_inr) }} ({{ plan.duration_days }} days)
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password (min 8 chars)</label>
+          <input class="form-control" id="password" name="password" type="password" minlength="8" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm Password</label>
+          <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-lime btn-block">Create FITCORE Account</button>
+      </form>
+
+      <p style="margin-top:1.25rem;font-size:0.9rem;color:var(--text-muted);text-align:center;">
+        Already a member? <a href="{{ url_for('auth.login') }}" class="lime">Sign In</a>
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

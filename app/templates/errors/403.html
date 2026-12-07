@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}403 Access Denied | FITCORE{% endblock %}
+{% block content %}
+<section class="section section-dark">
+  <div class="container" style="text-align:center;padding:4rem 0;">
+    <span class="eyebrow">Error 403</span>
+    <h1 class="section-title">Access <span class="lime">Denied</span></h1>
+    <p style="color:var(--text-muted);margin:1rem auto 2rem;max-width:460px;">You don't have permission to access this area.</p>
+    <a href="{{ url_for('public.index') }}" class="btn btn-lime">Return Home</a>
+  </div>
+</section>
+{% endblock %}

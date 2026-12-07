@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}CMS &amp; Schedule | FITCORE Admin{% endblock %}
+{% block content %}
+{% set active_tab = 'cms' %}
+{% include "admin/_header.html" %}
+
+<section class="section section-black">
+  <div class="container">
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+      <!-- Membership Plans Editor -->
+      <div class="card">
+        <span class="eyebrow">Pricing &amp; Plans</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Edit <span class="lime">Membership Plans</span></h2>
+        {% for p in plans %}
+          <form method="POST" style="border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="cms_section" value="plan" />
+            <input type="hidden" name="plan_id" value="{{ p.id }}" />
+            <div class="grid grid-3" style="gap:0.6rem;">
+              <input class="form-control" name="name" value="{{ p.name }}" required />
+              <input class="form-control" name="price_inr" type="number" step="0.01" value="{{ p.price_inr }}" required />
+              <input class="form-control" name="duration_days" type="number" value="{{ p.duration_days }}" required />
+            </div>
+            <input class="form-control" name="description" value="{{ p.description or '' }}" style="margin-top:0.5rem;" />
+            <textarea class="form-control" name="features" rows="2" style="margin-top:0.5rem;">{{ p.features | join('\n') }}</textarea>
+            <div style="display:flex;gap:1rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap;">
+              <label style="font-size:0.85rem;"><input type="checkbox" name="is_popular" {% if p.is_popular %}checked{% endif %} /> Most Popular</label>
+              <label style="font-size:0.85rem;"><input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %} /> Active</label>
+              <button type="submit" class="btn btn-outline btn-sm">Update Plan</button>
+            </div>
+          </form>
+        {% endfor %}
+      </div>
+
+      <!-- Gym Hours, Location, Video & Google Reviews -->
+      <form class="card" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="settings" />
+        <span class="eyebrow">Global Settings</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Hours, Location &amp; <span class="lime">Reviews</span></h2>
+        <div class="form-group"><label class="form-label">Opening Hours</label><input class="form-control" name="gym_hours" value="{{ settings.gym_hours }}" /></div>
+        <div class="form-group"><label class="form-label">Gym Address</label><input class="form-control" name="gym_address" value="{{ settings.gym_address }}" /></div>
+        <div class="grid grid-2" style="gap:0.75rem;">
+          <div class="form-group"><label class="form-label">Phone</label><input class="form-control" name="gym_phone" value="{{ settings.gym_phone }}" /></div>
+          <div class="form-group"><label class="form-label">WhatsApp Digits</label><input class="form-control" name="gym_whatsapp" value="{{ settings.gym_whatsapp }}" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Google Map Embed URL</label><input class="form-control" name="map_embed_url" value="{{ settings.map_embed_url }}" /></div>
+        <div class="form-group"><label class="form-label">Walkthrough Video Embed URL</label><input class="form-control" name="walkthrough_video_url" value="{{ settings.walkthrough_video_url }}" /></div>
+        <div class="grid grid-2" style="gap:0.75rem;">
+          <div class="form-group"><label class="form-label">Google Rating</label><input class="form-control" name="google_rating" value="{{ settings.google_rating }}" /></div>
+          <div class="form-group"><label class="form-label">Review Count</label><input class="form-control" name="google_review_count" value="{{ settings.google_review_count }}" /></div>
+        </div>
+        <button type="submit" class="btn btn-lime btn-block">Save Site Settings</button>
+      </form>
+    </div>
+
+    <!-- Classes & Schedule -->
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+      <form class="card" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="gym_class" />
+        <span class="eyebrow">Class Catalog</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Add <span class="lime">Class Type</span></h2>
+        <div class="form-group"><label class="form-label">Class Name</label><input class="form-control" name="name" required placeholder="e.g., Metabolic Burn" /></div>
+        <div class="grid grid-3" style="gap:0.75rem;">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-control" name="category">
+              <option>HIIT</option><option>Yoga</option><option>Zumba</option><option>CrossFit</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Duration (min)</label><input class="form-control" name="duration_minutes" type="number" value="60" /></div>
+          <div class="form-group"><label class="form-label">Default Cap</label><input class="form-control" name="default_capacity" type="number" value="16" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2"></textarea></div>
+        <button type="submit" class="btn btn-outline btn-block">Add Class</button>
+      </form>
+
+      <form class="card" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="session" />
+        <span class="eyebrow">Timetable Slot</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Schedule <span class="lime">Class Session</span></h2>
+        <div class="form-group">
+          <label class="form-label">Class</label>
+          <select class="form-control" name="gym_class_id" required>
+            {% for gc in gym_classes %}
+              <option value="{{ gc.id }}">{{ gc.name }} ({{ gc.category }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trainer</label>
+          <select class="form-control" name="trainer_id" required>
+            {% for t in trainers %}
+              <option value="{{ t.id }}">{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="grid grid-3" style="gap:0.75rem;">
+          <div class="form-group"><label class="form-label">Start Date/Time</label><input class="form-control" name="start_time" type="datetime-local" required /></div>
+          <div class="form-group"><label class="form-label">Capacity</label><input class="form-control" name="capacity" type="number" value="16" /></div>
+          <div class="form-group"><label class="form-label">Room</label><input class="form-control" name="room" value="Rig Arena" /></div>
+        </div>
+        <button type="submit" class="btn btn-lime btn-block">Add to Timetable</button>
+      </form>
+    </div>
+
+    <!-- Trainers, Testimonials, Gallery Upload -->
+    <div class="grid grid-3">
+      <form class="card" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="trainer" />
+        <h3 style="font-size:1.6rem;margin-bottom:0.85rem;">Add <span class="lime">Trainer</span></h3>
+        <div class="form-group"><label class="form-label">Name</label><input class="form-control" name="name" required /></div>
+        <div class="form-group"><label class="form-label">Certifications</label><input class="form-control" name="certifications" /></div>
+        <div class="form-group"><label class="form-label">Specialties</label><input class="form-control" name="specialties" /></div>
+        <div class="form-group"><label class="form-label">Availability</label><input class="form-control" name="availability" /></div>
+        <div class="form-group"><label class="form-label">Bio</label><textarea class="form-control" name="bio" rows="2"></textarea></div>
+        <div class="form-group"><label class="form-label">Photo Upload or URL</label><input class="form-control" name="photo_file" type="file" accept="image/*" /></div>
+        <div class="form-group"><input class="form-control" name="photo_url" placeholder="Or paste image URL" /></div>
+        <button type="submit" class="btn btn-outline btn-block btn-sm">Add Trainer</button>
+      </form>
+
+      <form class="card" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="gallery" />
+        <h3 style="font-size:1.6rem;margin-bottom:0.85rem;">Add <span class="lime">Gallery Image</span></h3>
+        <div class="form-group"><label class="form-label">Title</label><input class="form-control" name="title" required /></div>
+        <div class="form-group">
+          <label class="form-label">Zone Category</label>
+          <select class="form-control" name="category">
+            <option value="weight_floor">Weight Floor</option>
+            <option value="cardio_zone">Cardio Zone</option>
+            <option value="locker_rooms">Locker Rooms</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Caption</label><input class="form-control" name="caption" /></div>
+        <div class="form-group"><label class="form-label">Upload Image</label><input class="form-control" name="image_file" type="file" accept="image/*" /></div>
+        <div class="form-group"><input class="form-control" name="image_url" placeholder="Or paste image URL" /></div>
+        <button type="submit" class="btn btn-outline btn-block btn-sm">Add Gallery Item</button>
+      </form>
+
+      <form class="card" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="cms_section" value="testimonial" />
+        <h3 style="font-size:1.6rem;margin-bottom:0.85rem;">Add <span class="lime">Testimonial</span></h3>
+        <div class="form-group"><label class="form-label">Member Name</label><input class="form-control" name="member_name" required /></div>
+        <div class="grid grid-2" style="gap:0.5rem;">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-control" name="story_type">
+              <option value="review">Review</option>
+              <option value="transformation">Transformation</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Rating</label><input class="form-control" name="rating" type="number" min="1" max="5" value="5" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Result Badge (Optional)</label><input class="form-control" name="result_summary" placeholder="-12 KG | 12 Weeks" /></div>
+        <div class="form-group"><label class="form-label">Quote</label><textarea class="form-control" name="quote" rows="2" required></textarea></div>
+        <div class="form-group"><label class="form-label">Before / After Photos (Optional)</label>
+          <input class="form-control" name="before_file" type="file" accept="image/*" style="margin-bottom:0.4rem;" />
+          <input class="form-control" name="after_file" type="file" accept="image/*" />
+        </div>
+        <button type="submit" class="btn btn-outline btn-block btn-sm">Add Testimonial</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

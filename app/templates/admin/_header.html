@@ -1,0 +1,17 @@
+<div class="page-header">
+  <div class="container">
+    <span class="eyebrow">FITCORE Operations ({{ current_user.role_name | upper }})</span>
+    <h1 class="section-title" style="font-size:3rem;">Command <span class="lime">Center</span></h1>
+    <nav class="subnav" aria-label="Admin Navigation">
+      <a href="{{ url_for('admin.dashboard') }}" class="{% if active_tab == 'dashboard' %}active{% endif %}">Analytics</a>
+      <a href="{{ url_for('admin.members') }}" class="{% if active_tab == 'members' %}active{% endif %}">Members &amp; Leads</a>
+      <a href="{{ url_for('admin.checkin_scanner') }}" class="{% if active_tab == 'checkin' %}active{% endif %}">QR Check-In</a>
+      {% if current_user.has_role('admin', 'staff') %}
+        <a href="{{ url_for('admin.payments') }}" class="{% if active_tab == 'payments' %}active{% endif %}">Record Payment</a>
+        <a href="{{ url_for('admin.notifications') }}" class="{% if active_tab == 'notifications' %}active{% endif %}">Renewal Alerts</a>
+      {% endif %}
+      <a href="{{ url_for('admin.diet_plans') }}" class="{% if active_tab == 'diet_plans' %}active{% endif %}">Diet &amp; Workout Plans</a>
+      <a href="{{ url_for('admin.cms') }}" class="{% if active_tab == 'cms' %}active{% endif %}">CMS &amp; Schedule</a>
+    </nav>
+  </div>
+</div>

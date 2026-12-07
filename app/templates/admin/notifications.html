@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Renewal Alerts &amp; Send Log | FITCORE Admin{% endblock %}
+{% block content %}
+{% set active_tab = 'notifications' %}
+{% include "admin/_header.html" %}
+
+<section class="section section-black">
+  <div class="container">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;">
+      <div>
+        <span class="eyebrow">APScheduler Automation</span>
+        <h2 style="font-size:1.85rem;">Automated <span class="lime">Renewal Reminders</span> (7, 3, 1, 0 Days)</h2>
+        <p style="color:var(--text-muted);font-size:0.9rem;">Runs automatically in the background every 6 hours, or trigger manually below to test immediately.</p>
+      </div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="run_reminders" />
+        <button type="submit" class="btn btn-lime">Run Renewal Reminders Now</button>
+      </form>
+    </div>
+
+    <!-- Editable Templates -->
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+      {% for tpl in templates %}
+        <form class="card" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="save_template" />
+          <input type="hidden" name="template_id" value="{{ tpl.id }}" />
+          <span class="eyebrow">{{ tpl.template_key }}</span>
+          <h3 style="font-size:1.5rem;margin-bottom:0.85rem;">{{ tpl.name }}</h3>
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <input class="form-control" name="subject" value="{{ tpl.subject }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">HTML Body (Placeholders: {{ '{{member_name}}' }}, {{ '{{plan_name}}' }}, {{ '{{end_date}}' }})</label>
+            <textarea class="form-control" name="body_html" rows="4" required>{{ tpl.body_html }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-outline btn-sm">Save Template</button>
+        </form>
+      {% endfor %}
+    </div>
+
+    <!-- Send Log -->
+    <div class="card">
+      <h2 style="font-size:1.85rem;margin-bottom:1rem;">Notification <span class="lime">Send Log</span></h2>
+      <div class="table-wrap">
+        <table class="fc-table">
+          <thead><tr><th>Time</th><th>Type</th><th>Recipient</th><th>Subject</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for l in logs %}
+              <tr>
+                <td>{{ l.sent_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                <td><span class="badge badge-lime">{{ l.reminder_type }}</span></td>
+                <td>{{ l.recipient_email }}</td>
+                <td>{{ l.subject }}</td>
+                <td>
+                  {% if l.status == 'sent' %}
+                    <span class="badge badge-lime">Sent</span>
+                  {% elif l.status == 'printed' %}
+                    <span class="badge badge-warn">Printed (Dev Console)</span>
+                  {% else %}
+                    <span class="badge badge-danger">Failed</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No notifications logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

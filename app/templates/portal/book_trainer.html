@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Book 1-on-1 Session | FITCORE{% endblock %}
+{% block content %}
+<section class="section section-dark">
+  <div class="container" style="max-width:560px;">
+    <div class="card">
+      <span class="eyebrow">1-on-1 Coaching</span>
+      <h1 class="section-title" style="font-size:2.6rem;margin-bottom:0.5rem;">Book <span class="lime">{{ trainer.name }}</span></h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1.25rem;">
+        <strong>Specialties:</strong> {{ trainer.specialties }}<br>
+        <strong>Availability:</strong> {{ trainer.availability }}
+      </p>
+
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="session_at">Preferred Date &amp; Time</label>
+          <input class="form-control" id="session_at" name="session_at" type="datetime-local" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="goal_notes">Session Focus / Goals</label>
+          <input class="form-control" id="goal_notes" name="goal_notes" type="text" placeholder="e.g., Squat form check, hypertrophy split..." />
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+          <button type="submit" class="btn btn-lime">Confirm 1-on-1 Session</button>
+          <a href="{{ url_for('portal.bookings') }}" class="btn btn-dark">Back</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FITCORE | Forged Strength &amp; Performance{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-wrap">
+      <a href="{{ url_for('public.index') }}" class="brand" aria-label="FITCORE Home">
+        <span class="brand-mark">F</span>
+        <span>FIT<span class="lime">CORE</span></span>
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle Menu" aria-expanded="false">
+        MENU
+      </button>
+
+      <div class="nav-menu" id="nav-menu">
+        <ul class="nav-links">
+          <li><a href="{{ url_for('public.index') }}#plans">Plans</a></li>
+          <li><a href="{{ url_for('public.index') }}#facility">Facility</a></li>
+          <li><a href="{{ url_for('public.index') }}#trainers">Trainers</a></li>
+          <li><a href="{{ url_for('public.index') }}#timetable">Timetable</a></li>
+          <li><a href="{{ url_for('public.index') }}#reviews">Reviews</a></li>
+          <li><a href="{{ url_for('public.index') }}#contact">Contact</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('portal.dashboard') }}" class="btn btn-dark btn-sm">Member Portal</a>
+            {% if current_user.has_role('admin', 'staff', 'trainer') %}
+              <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline btn-sm">Admin</a>
+            {% endif %}
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-dark btn-sm">Logout</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-dark btn-sm">Login</a>
+            <a href="{{ url_for('auth.signup') }}" class="btn btn-lime btn-sm">Join Now</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" id="flash-stack" role="status" aria-live="polite">
+        {% for category, msg in messages %}
+          <div class="flash flash-{{ category }}">
+            <span>{{ msg }}</span>
+            <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:1.5rem;align-items:center;">
+      <div>
+        <div class="brand" style="font-size:1.6rem;"><span class="brand-mark" style="width:26px;height:26px;font-size:1rem;">F</span>FIT<span class="lime">CORE</span></div>
+        <p style="margin-top:0.4rem;">{{ site_settings.gym_address }}</p>
+        <p>{{ site_settings.gym_hours }}</p>
+      </div>
+      <div>
+        <p>&copy; 2026 FITCORE Performance Club. All rights reserved.</p>
+        <p style="color:var(--text-dim);font-size:0.8rem;">All memberships activated at the front desk — zero hidden online fees.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Click-to-Call & Click-to-Chat WhatsApp -->
+  <div class="floating-cta" aria-label="Quick contact actions">
+    <a href="tel:{{ site_settings.gym_phone }}" class="float-btn" aria-label="Call FITCORE">
+      &#9742; Call Us
+    </a>
+    <a href="https://wa.me/{{ site_settings.gym_whatsapp }}?text=Hi%20FITCORE%2C%20I%20want%20to%20book%20a%20visit!" target="_blank" rel="noopener noreferrer" class="float-btn wa" aria-label="WhatsApp FITCORE">
+      WhatsApp
+    </a>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts_extra %}{% endblock %}
+</body>
+</html>

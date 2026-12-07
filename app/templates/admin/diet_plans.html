@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Assign Diet &amp; Workout Plans | FITCORE Admin{% endblock %}
+{% block content %}
+{% set active_tab = 'diet_plans' %}
+{% include "admin/_header.html" %}
+
+<section class="section section-black">
+  <div class="container">
+    <div class="grid grid-2">
+      <form class="card" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <span class="eyebrow">Coach Assignment</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Assign <span class="lime">Diet &amp; Exercise Plan</span></h2>
+        <div class="form-group">
+          <label class="form-label">Member</label>
+          <select class="form-control" name="user_id" required>
+            {% for m in members %}
+              <option value="{{ m.id }}">{{ m.full_name }} ({{ m.email }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Plan Title</label>
+          <input class="form-control" name="title" required placeholder="e.g., Lean Cut 2100 kcal" />
+        </div>
+        <div class="grid grid-4" style="gap:0.65rem;">
+          <div class="form-group"><label class="form-label">Kcal</label><input class="form-control" name="daily_calories" type="number" value="2200" /></div>
+          <div class="form-group"><label class="form-label">Protein (g)</label><input class="form-control" name="protein_g" type="number" value="160" /></div>
+          <div class="form-group"><label class="form-label">Carbs (g)</label><input class="form-control" name="carbs_g" type="number" value="220" /></div>
+          <div class="form-group"><label class="form-label">Fats (g)</label><input class="form-control" name="fats_g" type="number" value="65" /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Meals &amp; Timing</label>
+          <textarea class="form-control" name="meals_text" rows="4" required placeholder="Meal 1: ..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Workout Split Notes</label>
+          <textarea class="form-control" name="workout_notes" rows="2" placeholder="Push/Pull/Legs 5x/week..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-lime btn-block">Assign Plan</button>
+      </form>
+
+      <div class="card">
+        <span class="eyebrow">Active Member Blueprints</span>
+        <h2 style="font-size:1.85rem;margin-bottom:1rem;">Recently <span class="lime">Assigned</span></h2>
+        <div class="table-wrap">
+          <table class="fc-table">
+            <thead><tr><th>Member</th><th>Title</th><th>Calories</th></tr></thead>
+            <tbody>
+              {% for dp in diet_plans %}
+                <tr>
+                  <td>{{ dp.user.full_name }}</td>
+                  <td><strong>{{ dp.title }}</strong></td>
+                  <td class="lime">{{ dp.daily_calories or '—' }} kcal</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
